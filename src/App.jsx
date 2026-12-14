@@ -16,18 +16,19 @@ import {
 } from 'lucide-react';
 
 const ALLERGEN_LIST = [
-  'Glutén',
-  'Tej (tejfehérje)',
-  'Laktóz',
-  'Tojás',
+  'Alkohol',
+  'Cukor',
   'Diófélék / Magvak',
-  'Szója',
+  'Élesztő',
+  'Glutén',
   'Hal / Tengeri',
-  'Zeller',
+  'Laktóz',
   'Mustár',
   'Szezámmag',
-  'Cukor',
-  'Alkohol',
+  'Szója',
+  'Tej (tejfehérje)',
+  'Tojás',
+  'Zeller',
 ];
 
 const CATEGORIES = ['Előétel', 'Főétel', 'Desszert', 'Ital / Egyéb'];
@@ -212,15 +213,12 @@ export default function App() {
       <header className='bg-[#163A28] text-[#FAF6F0] border-b-4 border-[#C89B3C] shadow-md'>
         <div className='max-w-5xl mx-auto px-4 py-8 sm:py-10 flex flex-col sm:flex-row items-center justify-between gap-6'>
           <div className='text-center sm:text-left'>
-            <div className='inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#22523A] text-[#F3D078] text-xs font-semibold tracking-wider uppercase mb-3'>
-              <Gift className='w-3.5 h-3.5' /> Csapat Karácsonyi Ebéd
-            </div>
             <h1 className='text-3xl sm:text-4xl font-bold tracking-tight text-white'>
               Ünnepi Terülj-Terülj Asztalkám
             </h1>
             <p className='text-[#D1DFD6] mt-2 text-sm sm:text-base max-w-xl'>
               Nézd meg, ki milyen finomsággal készül, és szűrj nyugodtan az
-              allergénekre, hogy mindenki biztonságosan lakmározhasson!
+              allergénekre, hogy mindenki számára biztonságos legyen a lakoma!
             </p>
           </div>
 

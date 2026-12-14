@@ -24,13 +24,14 @@ Elemezd az alábbi ételt és összetevőit:
 
 Feladatod:
 1. Válaszd ki a releváns általános kategóriákat (badge-eket) KIZÁRÓLAG ebből a listából:
-["Glutén", "Tej (tejfehérje)", "Laktóz", "Tojás", "Diófélék / Magvak", "Szója", "Hal / Tengeri", "Zeller", "Mustár", "Szezámmag", "Cukor", "Alkohol"]
+["Glutén", "Tej (tejfehérje)", "Laktóz", "Tojás", "Diófélék / Magvak", "Szója", "Hal / Tengeri", "Zeller", "Mustár", "Szezámmag", "Élesztő", "Cukor", "Alkohol"]
 
 Fontos szabályok:
 - Normál tejtermékeknél (vaj, tej, tejszín, sajt, túró, mascarpone) MINDKETTŐT jelöld: "Tej (tejfehérje)" ÉS "Laktóz".
 - Ha az összetevő kifejezetten "laktózmentes" tejtermék (pl. laktózmentes vaj, laktózmentes tejszín), akkor CSAK a "Tej (tejfehérje)" badge-et jelöld, a "Laktóz"-t NE!
 - Növényi helyettesítőknél (pl. kókusztej, zabtejszín, margarin) egyiket se jelöld.
 - Ha "liszt", "zsemlemorzsa", akkor "Glutén". Ha "méz", "csoki", "lekvár", akkor "Cukor" is valószínű.
+- Ha az összetevők között szerepel élesztő (pl. friss élesztő, szárított élesztő, sörélesztő), jelöld az "Élesztő" badge-et (a sütőpor viszont NEM élesztő!).
 
 2. Listázd ki a konkrét, pontos allergén összetevőket magyarul, kisbetűvel (pl. "búzaliszt", "laktózmentes vaj", "dió").
 
