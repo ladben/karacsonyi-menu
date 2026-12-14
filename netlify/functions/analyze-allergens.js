@@ -1,0 +1,70 @@
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method Not Allowed', { status: 405 });
+  }
+
+  try {
+    const { dishName, ingredients } = await req.json();
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return new Response(JSON.stringify({ error: 'Hiányzó GEMINI_API_KEY' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const prompt = `
+Te egy élelmiszerbiztonsági és allergén-szakértő asszisztens vagy egy magyar karácsonyi ebédhez.
+Elemezd az alábbi ételt és összetevőit:
+Étel neve: ${dishName || 'Nincs megadva'}
+Összetevők: ${ingredients}
+
+Feladatod:
+1. Válaszd ki a releváns általános kategóriákat (badge-eket) KIZÁRÓLAG ebből a listából:
+["Glutén", "Tej (tejfehérje)", "Laktóz", "Tojás", "Diófélék / Magvak", "Szója", "Hal / Tengeri", "Zeller", "Mustár", "Szezámmag", "Cukor", "Alkohol"]
+
+Fontos szabályok:
+- Normál tejtermékeknél (vaj, tej, tejszín, sajt, túró, mascarpone) MINDKETTŐT jelöld: "Tej (tejfehérje)" ÉS "Laktóz".
+- Ha az összetevő kifejezetten "laktózmentes" tejtermék (pl. laktózmentes vaj, laktózmentes tejszín), akkor CSAK a "Tej (tejfehérje)" badge-et jelöld, a "Laktóz"-t NE!
+- Növényi helyettesítőknél (pl. kókusztej, zabtejszín, margarin) egyiket se jelöld.
+- Ha "liszt", "zsemlemorzsa", akkor "Glutén". Ha "méz", "csoki", "lekvár", akkor "Cukor" is valószínű.
+
+2. Listázd ki a konkrét, pontos allergén összetevőket magyarul, kisbetűvel (pl. "búzaliszt", "laktózmentes vaj", "dió").
+
+Válaszolj KIZÁRÓLAG érvényes JSON formátumban, markdown nélkül, pontosan ezzel a struktúrával:
+{
+  "badges": ["..."],
+  "specificAllergens": ["..."]
+}
+`;
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+          },
+        }),
+      },
+    );
+
+    const data = await response.json();
+    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parsed = JSON.parse(textResponse);
+
+    return new Response(JSON.stringify(parsed), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    return new Response(
+      JSON.stringify({ error: 'AI elemzési hiba', details: error.message }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
+};
