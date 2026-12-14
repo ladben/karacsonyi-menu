@@ -4,10 +4,12 @@ export default async (req) => {
   }
 
   try {
-    const { dishName, ingredients } = await req.json();
+    const body = await req.json();
+    const { dishName, ingredients } = body;
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
+      console.error('HIBA: Hiányzik a GEMINI_API_KEY környezeti változó!');
       return new Response(JSON.stringify({ error: 'Hiányzó GEMINI_API_KEY' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
@@ -54,16 +56,27 @@ Válaszolj KIZÁRÓLAG érvényes JSON formátumban, markdown nélkül, pontosan
     );
 
     const data = await response.json();
-    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    const parsed = JSON.parse(textResponse);
+
+    if (!response.ok || data.error) {
+      console.error('GEMINI API HIBA:', JSON.stringify(data));
+      return new Response(
+        JSON.stringify({ error: 'Gemini API hiba', details: data }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleanJson = rawText.replace(/```json\s*|```/g, '').trim();
+    const parsed = JSON.parse(cleanJson);
 
     return new Response(JSON.stringify(parsed), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
+    console.error('SZERVER HIBA:', error.message);
     return new Response(
-      JSON.stringify({ error: 'AI elemzési hiba', details: error.message }),
+      JSON.stringify({ error: 'Szerver hiba', details: error.message }),
       { status: 500, headers: { 'Content-Type': 'application/json' } },
     );
   }
