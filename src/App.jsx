@@ -444,10 +444,11 @@ export default function App() {
 
       {/* Új étel felvitele Modal */}
       {isModalOpen && (
-        <div className='fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto'>
-          <div className='bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[#E6DEC8] my-8'>
-            <div className='flex items-center justify-between pb-4 border-b border-gray-100'>
-              <h3 className='text-2xl font-bold text-[#163A28]'>
+        <div className='fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4'>
+          <div className='bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-[#E6DEC8] overflow-hidden'>
+            {/* Fix fejléc */}
+            <div className='flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0 bg-white'>
+              <h3 className='text-xl sm:text-2xl font-bold text-[#163A28]'>
                 Új fogás hozzáadása
               </h3>
               <button
@@ -458,7 +459,11 @@ export default function App() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className='mt-4 space-y-4'>
+            {/* Görgethető űrlap tartalom */}
+            <form
+              onSubmit={handleSubmit}
+              className='p-6 overflow-y-auto space-y-4'
+            >
               <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
                 <div>
                   <label className='block text-xs font-bold uppercase text-gray-600 mb-1'>
@@ -506,26 +511,9 @@ export default function App() {
               </div>
 
               <div>
-                <div className='flex items-center justify-between mb-1'>
-                  <label className='block text-xs font-bold uppercase text-gray-600'>
-                    Összetevők listája *
-                  </label>
-                  <button
-                    type='button'
-                    onClick={handleAiAnalyze}
-                    disabled={isAnalyzing}
-                    className='inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-50'
-                  >
-                    {isAnalyzing ? (
-                      <Loader2 className='w-3.5 h-3.5 animate-spin' />
-                    ) : (
-                      <Sparkles className='w-3.5 h-3.5 text-amber-600' />
-                    )}
-                    <span>
-                      {isAnalyzing ? 'Elemzés...' : 'AI allergén felismerés'}
-                    </span>
-                  </button>
-                </div>
+                <label className='block text-xs font-bold uppercase text-gray-600 mb-1'>
+                  Összetevők listája *
+                </label>
                 <textarea
                   required
                   rows={3}
@@ -534,8 +522,34 @@ export default function App() {
                   onChange={(e) => setIngredients(e.target.value)}
                   className='w-full px-3.5 py-2 bg-[#FAF6F0] border border-[#DFD5BE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#163A28]'
                 />
+
+                <div className='mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-amber-50/80 p-3 rounded-xl border border-amber-200/80'>
+                  <p className='text-xs text-amber-900 leading-relaxed'>
+                    Nem szeretnéd kézzel bejelölni az allergéneket? Írd be az
+                    összetevőket, és kattints az AI gombra. (Utána
+                    felülbírálhatod az eredményt)
+                  </p>
+                  <button
+                    type='button'
+                    onClick={handleAiAnalyze}
+                    disabled={isAnalyzing}
+                    className='shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-[#C89B3C] hover:bg-[#B3872E] active:scale-98 text-white px-4 py-2 rounded-lg shadow-xs hover:shadow transition-all cursor-pointer disabled:opacity-50'
+                  >
+                    {isAnalyzing ? (
+                      <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                    ) : (
+                      <Sparkles className='w-3.5 h-3.5' />
+                    )}
+                    <span>
+                      {isAnalyzing
+                        ? 'Elemzés folyamatban...'
+                        : 'AI allergén felismerés'}
+                    </span>
+                  </button>
+                </div>
+
                 {aiMessage && (
-                  <p className='text-xs text-amber-800 bg-amber-50 p-2 rounded-lg mt-1.5 border border-amber-200'>
+                  <p className='text-xs font-medium text-emerald-800 bg-emerald-50 p-2.5 rounded-lg mt-2 border border-emerald-200'>
                     {aiMessage}
                   </p>
                 )}
