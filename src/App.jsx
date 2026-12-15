@@ -15,6 +15,8 @@ import {
   Sprout,
   Salad,
   Flame,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
 const ALLERGEN_LIST = [
@@ -82,6 +84,18 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
+
+  // Éppen szerkesztett étel (null, ha új ételt viszünk fel)
+  const [editingDish, setEditingDish] = useState(null);
+
+  // Saját böngészőben létrehozott ételek ID-jai (localStorage-ból)
+  const [myDishIds, setMyDishIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('my_christmas_dishes') || '[]');
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     fetchDishes();
@@ -202,7 +216,65 @@ export default function App() {
     }
   };
 
-  // Új étel mentése Supabase-be
+  // Modal megnyitása ÚJ ételhez
+  const openCreateModal = () => {
+    setEditingDish(null);
+    setBringerName('');
+    setDishName('');
+    setCategory('Főétel');
+    setIngredients('');
+    setSelectedBadges([]);
+    setSelectedDietaryTags([]);
+    setSpecificAllergensInput('');
+    setAiMessage('');
+    setIsModalOpen(true);
+  };
+
+  // Modal megnyitása SZERKESZTÉSHEZ
+  const openEditModal = (dish) => {
+    const isMine = myDishIds.includes(dish.id);
+    if (!isMine) {
+      const ok = window.confirm(
+        `Ezt az ételt (${dish.dish_name}) ${dish.bringer_name} rögzítette. Biztosan szerkeszteni szeretnéd?`,
+      );
+      if (!ok) return;
+    }
+
+    setEditingDish(dish);
+    setBringerName(dish.bringer_name);
+    setDishName(dish.dish_name);
+    setCategory(dish.category || 'Főétel');
+    setIngredients(dish.ingredients);
+    setSelectedBadges(dish.allergen_badges || []);
+    setSelectedDietaryTags(dish.dietary_tags || []);
+    setSpecificAllergensInput((dish.specific_allergens || []).join(', '));
+    setAiMessage('');
+    setIsModalOpen(true);
+  };
+
+  // Étel TÖRLÉSE
+  const handleDelete = async (dish) => {
+    const isMine = myDishIds.includes(dish.id);
+    const confirmText = isMine
+      ? `Biztosan törlöd a saját fogásodat (${dish.dish_name})?`
+      : `Ezt az ételt ${dish.bringer_name} hozza. Biztosan törölni szeretnéd a listából: "${dish.dish_name}"?`;
+
+    if (!window.confirm(confirmText)) return;
+
+    const { error } = await supabase.from('dishes').delete().eq('id', dish.id);
+
+    if (!error) {
+      // Ha saját volt, a localStorage-ból is kivesszük
+      const updatedIds = myDishIds.filter((id) => id !== dish.id);
+      setMyDishIds(updatedIds);
+      localStorage.setItem('my_christmas_dishes', JSON.stringify(updatedIds));
+      fetchDishes();
+    } else {
+      alert('Hiba történt a törléskor: ' + error.message);
+    }
+  };
+
+  // Mentés (Új létrehozása VAGY meglévő frissítése)
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!bringerName.trim() || !dishName.trim() || !ingredients.trim()) return;
@@ -213,29 +285,45 @@ export default function App() {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const { error } = await supabase.from('dishes').insert([
-      {
-        bringer_name: bringerName.trim(),
-        dish_name: dishName.trim(),
-        category,
-        allergen_badges: selectedBadges,
-        specific_allergens: specificArray,
-        ingredients: ingredients.trim(),
-        dietary_tags: selectedDietaryTags,
-      },
-    ]);
+    const payload = {
+      bringer_name: bringerName.trim(),
+      dish_name: dishName.trim(),
+      category,
+      allergen_badges: selectedBadges,
+      dietary_tags: selectedDietaryTags,
+      specific_allergens: specificArray,
+      ingredients: ingredients.trim(),
+    };
+
+    let error;
+
+    if (editingDish) {
+      // Meglévő étel frissítése
+      const res = await supabase
+        .from('dishes')
+        .update(payload)
+        .eq('id', editingDish.id);
+      error = res.error;
+    } else {
+      // Új étel beszúrása + ID mentése a saját eszközre
+      const res = await supabase
+        .from('dishes')
+        .insert([payload])
+        .select('id')
+        .single();
+      error = res.error;
+
+      if (!error && res.data?.id) {
+        const updatedIds = [...myDishIds, res.data.id];
+        setMyDishIds(updatedIds);
+        localStorage.setItem('my_christmas_dishes', JSON.stringify(updatedIds));
+      }
+    }
 
     setIsSubmitting(false);
 
     if (!error) {
-      // Űrlap alaphelyzetbe állítása
-      setBringerName('');
-      setDishName('');
-      setIngredients('');
-      setSelectedBadges([]);
-      setSelectedDietaryTags([]);
-      setSpecificAllergensInput('');
-      setAiMessage('');
+      setEditingDish(null);
       setIsModalOpen(false);
       fetchDishes();
     } else {
@@ -265,7 +353,7 @@ export default function App() {
           </div>
 
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={openCreateModal}
             className='shrink-0 bg-[#9E2A2B] hover:bg-[#822021] text-white font-semibold px-6 py-3.5 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-2.5 border border-[#C89B3C]/40 cursor-pointer'
           >
             <Plus className='w-5 h-5' />
@@ -441,17 +529,53 @@ export default function App() {
                   className='bg-white rounded-2xl p-5 shadow-sm border border-[#E6DEC8] hover:border-[#C89B3C] transition-all flex flex-col justify-between'
                 >
                   <div>
-                    {/* Fejléc: Kategória és Készítő */}
-                    <div className='flex items-center justify-between text-xs mb-2'>
-                      <span className='px-2.5 py-0.5 rounded-md bg-[#FAF6F0] text-[#163A28] font-semibold border border-[#E6DEC8]'>
-                        {dish.category}
-                      </span>
-                      <span className='text-gray-500 font-medium'>
-                        Hozza:{' '}
-                        <strong className='text-gray-800'>
-                          {dish.bringer_name}
-                        </strong>
-                      </span>
+                    {/* Fejléc: Kategória, Készítő és Műveletek */}
+                    <div className='flex items-center justify-between gap-2 text-xs mb-2'>
+                      <div className='flex items-center gap-1.5'>
+                        <span className='px-2.5 py-0.5 rounded-md bg-[#FAF6F0] text-[#163A28] font-semibold border border-[#E6DEC8]'>
+                          {dish.category}
+                        </span>
+                        {myDishIds.includes(dish.id) && (
+                          <span className='px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-semibold border border-amber-200'>
+                            Saját
+                          </span>
+                        )}
+                      </div>
+
+                      <div className='flex items-center gap-2'>
+                        <span className='text-gray-500 font-medium'>
+                          Hozza:{' '}
+                          <strong className='text-gray-800'>
+                            {dish.bringer_name}
+                          </strong>
+                        </span>
+                        <div className='flex items-center gap-0.5 ml-1'>
+                          <button
+                            type='button'
+                            onClick={() => openEditModal(dish)}
+                            title='Étel szerkesztése'
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              myDishIds.includes(dish.id)
+                                ? 'text-gray-600 hover:text-[#163A28] hover:bg-[#FAF6F0]'
+                                : 'text-gray-300 hover:text-gray-600 hover:bg-gray-100'
+                            }`}
+                          >
+                            <Pencil className='w-3.5 h-3.5' />
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => handleDelete(dish)}
+                            title='Étel törlése'
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              myDishIds.includes(dish.id)
+                                ? 'text-gray-600 hover:text-[#9E2A2B] hover:bg-red-50'
+                                : 'text-gray-300 hover:text-[#9E2A2B] hover:bg-red-50'
+                            }`}
+                          >
+                            <Trash2 className='w-3.5 h-3.5' />
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Étel neve */}
@@ -551,7 +675,7 @@ export default function App() {
             {/* Fix fejléc */}
             <div className='flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0 bg-white'>
               <h3 className='text-xl sm:text-2xl font-bold text-[#163A28]'>
-                Új fogás hozzáadása
+                {editingDish ? 'Fogás szerkesztése' : 'Új fogás hozzáadása'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -746,7 +870,11 @@ export default function App() {
                   disabled={isSubmitting}
                   className='px-6 py-2 bg-[#163A28] hover:bg-[#102B1E] text-white text-sm font-semibold rounded-xl shadow-md cursor-pointer disabled:opacity-50'
                 >
-                  {isSubmitting ? 'Mentés...' : 'Étel mentése'}
+                  {isSubmitting
+                    ? 'Mentés...'
+                    : editingDish
+                      ? 'Változtatások mentése'
+                      : 'Étel mentése'}
                 </button>
               </div>
             </form>
