@@ -12,7 +12,9 @@ import {
   Check,
   Ban,
   Loader2,
-  Gift,
+  Sprout,
+  Salad,
+  Flame,
 } from 'lucide-react';
 
 const ALLERGEN_LIST = [
@@ -31,6 +33,26 @@ const ALLERGEN_LIST = [
   'Zeller',
 ];
 
+const DIETARY_LIST = ['Vegán', 'Vegetáriánus', 'Csípős / Pikáns'];
+
+const DIETARY_META = {
+  Vegán: {
+    Icon: Sprout,
+    badgeStyle: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    iconColor: 'text-emerald-600',
+  },
+  Vegetáriánus: {
+    Icon: Salad, // vagy Carrot
+    badgeStyle: 'bg-lime-50 text-lime-800 border-lime-200',
+    iconColor: 'text-lime-700',
+  },
+  'Csípős / Pikáns': {
+    Icon: Flame,
+    badgeStyle: 'bg-orange-50 text-orange-800 border-orange-200',
+    iconColor: 'text-orange-600',
+  },
+};
+
 const CATEGORIES = ['Előétel', 'Főétel', 'Desszert', 'Ital / Egyéb'];
 
 export default function App() {
@@ -43,6 +65,8 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('Összes');
   // allergenFilters: { "Glutén": "exclude" | "include" }
   const [allergenFilters, setAllergenFilters] = useState({});
+  // Pozitív étrendi szűrők (tömb, pl. ['Vegán'])
+  const [selectedDietaryFilters, setSelectedDietaryFilters] = useState([]);
 
   // Kártyák lenyitott állapota
   const [expandedCards, setExpandedCards] = useState({});
@@ -53,6 +77,7 @@ export default function App() {
   const [category, setCategory] = useState('Főétel');
   const [ingredients, setIngredients] = useState('');
   const [selectedBadges, setSelectedBadges] = useState([]);
+  const [selectedDietaryTags, setSelectedDietaryTags] = useState([]);
   const [specificAllergensInput, setSpecificAllergensInput] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -123,9 +148,23 @@ export default function App() {
         }
       }
 
+      // 4. Pozitív étrendi címke szűrés (minden kiválasztott címkének szerepelnie kell)
+      const dishDietary = dish.dietary_tags || [];
+      for (const tag of selectedDietaryFilters) {
+        if (!dishDietary.includes(tag)) {
+          return false;
+        }
+      }
+
       return true;
     });
-  }, [dishes, searchQuery, selectedCategory, allergenFilters]);
+  }, [
+    dishes,
+    searchQuery,
+    selectedCategory,
+    allergenFilters,
+    selectedDietaryFilters,
+  ]);
 
   // AI Allergén elemzés hívása
   const handleAiAnalyze = async () => {
@@ -150,6 +189,7 @@ export default function App() {
       if (data.specificAllergens) {
         setSpecificAllergensInput(data.specificAllergens.join(', '));
       }
+      if (data.dietaryTags) setSelectedDietaryTags(data.dietaryTags);
       setAiMessage(
         '✨ Az AI bejelölte a talált allergéneket! Ellenőrizd, és ha kell, módosítsd.',
       );
@@ -181,6 +221,7 @@ export default function App() {
         allergen_badges: selectedBadges,
         specific_allergens: specificArray,
         ingredients: ingredients.trim(),
+        dietary_tags: selectedDietaryTags,
       },
     ]);
 
@@ -192,6 +233,7 @@ export default function App() {
       setDishName('');
       setIngredients('');
       setSelectedBadges([]);
+      setSelectedDietaryTags([]);
       setSpecificAllergensInput('');
       setAiMessage('');
       setIsModalOpen(false);
@@ -322,6 +364,46 @@ export default function App() {
               })}
             </div>
           </div>
+
+          {/* Étrendi szűrők (csak pozitív) */}
+          <div className='mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2'>
+            <span className='text-xs font-bold uppercase tracking-wider text-gray-500 mr-1'>
+              Étrend / Jellemző:
+            </span>
+            {DIETARY_LIST.map((tag) => {
+              const isSelected = selectedDietaryFilters.includes(tag);
+              const meta = DIETARY_META[tag];
+              const IconComponent = meta?.Icon;
+              return (
+                <button
+                  key={tag}
+                  onClick={() =>
+                    setSelectedDietaryFilters((prev) =>
+                      prev.includes(tag)
+                        ? prev.filter((t) => t !== tag)
+                        : [...prev, tag],
+                    )
+                  }
+                  className={`px-3 py-1.5 rounded-lg text-xs border transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isSelected
+                      ? 'bg-emerald-700 text-white border-emerald-700 font-semibold shadow-xs'
+                      : 'bg-[#FAF6F0] text-gray-700 border-[#DFD5BE] hover:bg-[#EFE8D8]'
+                  }`}
+                >
+                  {isSelected ? (
+                    <Check className='w-3.5 h-3.5' />
+                  ) : (
+                    IconComponent && (
+                      <IconComponent
+                        className={`w-3.5 h-3.5 ${meta.iconColor}`}
+                      />
+                    )
+                  )}
+                  <span>{tag}</span>
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         {/* Találatok száma */}
@@ -377,8 +459,28 @@ export default function App() {
                       {dish.dish_name}
                     </h3>
 
-                    {/* Allergén Badge-ek */}
+                    {/* Allergén és Étrend Badge-ek */}
                     <div className='flex flex-wrap gap-1.5 mb-4'>
+                      {dish.dietary_tags?.map((tag) => {
+                        const meta = DIETARY_META[tag] || {
+                          Icon: Sparkles,
+                          badgeStyle:
+                            'bg-emerald-50 text-emerald-800 border-emerald-200',
+                          iconColor: 'text-emerald-600',
+                        };
+                        const IconComponent = meta.Icon;
+                        return (
+                          <span
+                            key={tag}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${meta.badgeStyle}`}
+                          >
+                            <IconComponent
+                              className={`w-3.5 h-3.5 ${meta.iconColor}`}
+                            />
+                            <span>{tag}</span>
+                          </span>
+                        );
+                      })}
                       {dish.allergen_badges &&
                       dish.allergen_badges.length > 0 ? (
                         dish.allergen_badges.map((badge) => (
@@ -574,6 +676,44 @@ export default function App() {
                         }`}
                       >
                         {badge}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className='block text-xs font-bold uppercase text-gray-600 mb-1.5'>
+                  Étrendi címkék
+                </label>
+                <div className='flex flex-wrap gap-1.5'>
+                  {DIETARY_LIST.map((tag) => {
+                    const active = selectedDietaryTags.includes(tag);
+                    const meta = DIETARY_META[tag];
+                    const IconComponent = meta?.Icon;
+                    return (
+                      <button
+                        type='button'
+                        key={tag}
+                        onClick={() =>
+                          setSelectedDietaryTags((prev) =>
+                            prev.includes(tag)
+                              ? prev.filter((t) => t !== tag)
+                              : [...prev, tag],
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                          active
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-[#FAF6F0] text-gray-700 border-[#DFD5BE]'
+                        }`}
+                      >
+                        {IconComponent && (
+                          <IconComponent
+                            className={`w-3.5 h-3.5 ${active ? 'text-white' : meta.iconColor}`}
+                          />
+                        )}
+                        <span>{tag}</span>
                       </button>
                     );
                   })}

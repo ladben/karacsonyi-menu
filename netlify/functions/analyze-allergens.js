@@ -23,21 +23,29 @@ Elemezd az alábbi ételt és összetevőit:
 Összetevők: ${ingredients}
 
 Feladatod:
-1. Válaszd ki a releváns általános kategóriákat (badge-eket) KIZÁRÓLAG ebből a listából:
-["Glutén", "Tej (tejfehérje)", "Laktóz", "Tojás", "Diófélék / Magvak", "Szója", "Hal / Tengeri", "Zeller", "Mustár", "Szezámmag", "Élesztő", "Cukor", "Alkohol"]
+1. Válaszd ki a releváns ALLERGÉN kategóriákat KIZÁRÓLAG ebből a listából:
+["Alkohol", "Cukor", "Diófélék / Magvak", "Élesztő", "Glutén", "Hal / Tengeri", "Laktóz", "Mustár", "Szezámmag", "Szója", "Tej (tejfehérje)", "Tojás", "Zeller"]
 
-Fontos szabályok:
+Allergén szabályok:
 - Normál tejtermékeknél (vaj, tej, tejszín, sajt, túró, mascarpone) MINDKETTŐT jelöld: "Tej (tejfehérje)" ÉS "Laktóz".
-- Ha az összetevő kifejezetten "laktózmentes" tejtermék (pl. laktózmentes vaj, laktózmentes tejszín), akkor CSAK a "Tej (tejfehérje)" badge-et jelöld, a "Laktóz"-t NE!
-- Növényi helyettesítőknél (pl. kókusztej, zabtejszín, margarin) egyiket se jelöld.
-- Ha "liszt", "zsemlemorzsa", akkor "Glutén". Ha "méz", "csoki", "lekvár", akkor "Cukor" is valószínű.
-- Ha az összetevők között szerepel élesztő (pl. friss élesztő, szárított élesztő, sörélesztő), jelöld az "Élesztő" badge-et (a sütőpor viszont NEM élesztő!).
+- Ha az összetevő kifejezetten "laktózmentes" tejtermék, akkor CSAK a "Tej (tejfehérje)" badge-et jelöld, a "Laktóz"-t NE!
+- Növényi helyettesítőknél (kókusztej, zabtejszín, margarin) egyiket se jelöld.
+- Ha van benne élesztő, jelöld az "Élesztő"-t (sütőpor nem élesztő).
 
-2. Listázd ki a konkrét, pontos allergén összetevőket magyarul, kisbetűvel (pl. "búzaliszt", "laktózmentes vaj", "dió").
+2. Válaszd ki az ÉTRENDI címkéket KIZÁRÓLAG ebből a listából:
+["Vegán", "Vegetáriánus"]
+
+Étrendi szabályok:
+- "Vegán": Ha SEMMILYEN állati eredetű összetevő nincs benne (nincs hús, hal, tejtermék, tojás, méz, zselatin). Ha egy étel Vegán, akkor egyben "Vegetáriánus" is, tehát jelöld MINDKETTŐT!
+- "Vegetáriánus": Ha nincs benne hús, baromfi vagy hal/tengeri herkentyű (tej, tojás, méz lehet benne).
+- "Csípős / Pikáns": Ha van benne chili, erőspaprika, cayenne bors, erős pista, jalapeno stb.
+
+3. Listázd ki a konkrét, pontos allergén összetevőket magyarul, kisbetűvel (pl. "búzaliszt", "laktózmentes vaj", "dió").
 
 Válaszolj KIZÁRÓLAG érvényes JSON formátumban, markdown nélkül, pontosan ezzel a struktúrával:
 {
   "badges": ["..."],
+  "dietaryTags": ["..."],
   "specificAllergens": ["..."]
 }
 `;
