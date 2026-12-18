@@ -19,6 +19,14 @@ import {
   Trash2,
 } from 'lucide-react';
 
+// eslint-disable-next-line no-unused-vars
+const TAILWIND_TAG_SAFELIST = [
+  'bg-emerald-50 text-emerald-800 border-emerald-200 text-emerald-600',
+  'bg-lime-50 text-lime-800 border-lime-200 text-lime-700',
+  'bg-orange-50 text-orange-800 border-orange-200 text-orange-600',
+  'bg-teal-50 text-teal-800 border-teal-200 text-teal-600',
+];
+
 const ICON_MAP = {
   Sprout,
   Salad,
