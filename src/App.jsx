@@ -8,56 +8,32 @@ import {
   ChevronDown,
   ChevronUp,
   Utensils,
-  AlertTriangle,
   Check,
   Ban,
   Loader2,
   Sprout,
   Salad,
   Flame,
+  HeartPulse,
   Pencil,
   Trash2,
 } from 'lucide-react';
 
-const ALLERGEN_LIST = [
-  'Alkohol',
-  'Cukor',
-  'Diófélék / Magvak',
-  'Élesztő',
-  'Glutén',
-  'Hal / Tengeri',
-  'Laktóz',
-  'Mustár',
-  'Szezámmag',
-  'Szója',
-  'Tej (tejfehérje)',
-  'Tojás',
-  'Zeller',
-];
-
-const DIETARY_LIST = ['Vegán', 'Vegetáriánus', 'Csípős / Pikáns'];
-
-const DIETARY_META = {
-  Vegán: {
-    Icon: Sprout,
-    badgeStyle: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    iconColor: 'text-emerald-600',
-  },
-  Vegetáriánus: {
-    Icon: Salad, // vagy Carrot
-    badgeStyle: 'bg-lime-50 text-lime-800 border-lime-200',
-    iconColor: 'text-lime-700',
-  },
-  'Csípős / Pikáns': {
-    Icon: Flame,
-    badgeStyle: 'bg-orange-50 text-orange-800 border-orange-200',
-    iconColor: 'text-orange-600',
-  },
+const ICON_MAP = {
+  Sprout,
+  Salad,
+  Flame,
+  Sparkles,
+  HeartPulse,
 };
 
-const CATEGORIES = ['Előétel', 'Főétel', 'Desszert', 'Ital / Egyéb'];
-
 export default function App() {
+  const [allergenList, setAllergenList] = useState([]);
+  const [dietaryList, setDietaryList] = useState([]);
+  const [dietaryMeta, setDietaryMeta] = useState({});
+  const [categories, setCategories] = useState([]);
+  const defaultCategory = categories.includes('Főétel') ? 'Főétel' : (categories[0] || '');
+
   const [dishes, setDishes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -76,7 +52,7 @@ export default function App() {
   // Új étel űrlap állapota
   const [bringerName, setBringerName] = useState('');
   const [dishName, setDishName] = useState('');
-  const [category, setCategory] = useState('Főétel');
+  const [category, setCategory] = useState('');
   const [ingredients, setIngredients] = useState('');
   const [selectedBadges, setSelectedBadges] = useState([]);
   const [selectedDietaryTags, setSelectedDietaryTags] = useState([]);
@@ -98,8 +74,43 @@ export default function App() {
   });
 
   useEffect(() => {
+    fetchTags();
     fetchDishes();
   }, []);
+
+  async function fetchTags() {
+    const { data, error } = await supabase
+      .from('tags')
+      .select('*');
+
+    if (!error && data) {
+      const sortedByName = [...data].sort((a, b) => a.name.localeCompare(b.name, 'hu'));
+
+      setAllergenList(
+        sortedByName.filter(t => t.type === 'allergen').map(t => t.name)
+      );
+
+      const dietaryItems = sortedByName.filter(t => t.type === 'dietary');
+      setDietaryList(dietaryItems.map(t => t.name));
+
+      const meta = {};
+      dietaryItems.forEach(t => {
+        meta[t.name] = {
+          Icon: ICON_MAP[t.icon_name] || Sparkles,
+          badgeStyle: t.badge_style || 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          iconColor: t.icon_color || 'text-emerald-600',
+        };
+      });
+      setDietaryMeta(meta);
+
+      // Kategóriák rendezése sort_order, majd név alapján
+      const categoryItems = data
+        .filter(t => t.type === 'category')
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name, 'hu'))
+        .map(t => t.name);
+      setCategories(categoryItems);
+    }
+  };
 
   async function fetchDishes() {
     setLoading(true);
@@ -221,7 +232,7 @@ export default function App() {
     setEditingDish(null);
     setBringerName('');
     setDishName('');
-    setCategory('Főétel');
+    setCategory(defaultCategory);
     setIngredients('');
     setSelectedBadges([]);
     setSelectedDietaryTags([]);
@@ -243,7 +254,7 @@ export default function App() {
     setEditingDish(dish);
     setBringerName(dish.bringer_name);
     setDishName(dish.dish_name);
-    setCategory(dish.category || 'Főétel');
+    setCategory(dish.category || defaultCategory);
     setIngredients(dish.ingredients);
     setSelectedBadges(dish.allergen_badges || []);
     setSelectedDietaryTags(dish.dietary_tags || []);
@@ -380,7 +391,7 @@ export default function App() {
 
             {/* Kategória fülek */}
             <div className='flex gap-1.5 overflow-x-auto pb-1'>
-              {['Összes', ...CATEGORIES].map((cat) => (
+              {['Összes', ...categories].map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
@@ -423,7 +434,7 @@ export default function App() {
             </div>
 
             <div className='flex flex-wrap gap-2'>
-              {ALLERGEN_LIST.map((allergen) => {
+              {allergenList.map((allergen) => {
                 const state = allergenFilters[allergen];
                 let style =
                   'bg-[#FAF6F0] text-gray-700 border-[#DFD5BE] hover:bg-[#EFE8D8]';
@@ -458,9 +469,9 @@ export default function App() {
             <span className='text-xs font-bold uppercase tracking-wider text-gray-500 mr-1'>
               Étrend / Jellemző:
             </span>
-            {DIETARY_LIST.map((tag) => {
+            {dietaryList.map((tag) => {
               const isSelected = selectedDietaryFilters.includes(tag);
-              const meta = DIETARY_META[tag];
+              const meta = dietaryMeta[tag];
               const IconComponent = meta?.Icon;
               return (
                 <button
@@ -586,7 +597,7 @@ export default function App() {
                     {/* Allergén és Étrend Badge-ek */}
                     <div className='flex flex-wrap gap-1.5 mb-4'>
                       {dish.dietary_tags?.map((tag) => {
-                        const meta = DIETARY_META[tag] || {
+                        const meta = dietaryMeta[tag] || {
                           Icon: Sparkles,
                           badgeStyle:
                             'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -713,7 +724,7 @@ export default function App() {
                     onChange={(e) => setCategory(e.target.value)}
                     className='w-full px-3.5 py-2 bg-[#FAF6F0] border border-[#DFD5BE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#163A28]'
                   >
-                    {CATEGORIES.map((c) => (
+                    {categories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -786,7 +797,7 @@ export default function App() {
                   Allergén kategóriák (Badge-ek)
                 </label>
                 <div className='flex flex-wrap gap-1.5'>
-                  {ALLERGEN_LIST.map((badge) => {
+                  {allergenList.map((badge) => {
                     const active = selectedBadges.includes(badge);
                     return (
                       <button
@@ -811,9 +822,9 @@ export default function App() {
                   Étrendi címkék
                 </label>
                 <div className='flex flex-wrap gap-1.5'>
-                  {DIETARY_LIST.map((tag) => {
+                  {dietaryList.map((tag) => {
                     const active = selectedDietaryTags.includes(tag);
-                    const meta = DIETARY_META[tag];
+                    const meta = dietaryMeta[tag];
                     const IconComponent = meta?.Icon;
                     return (
                       <button
